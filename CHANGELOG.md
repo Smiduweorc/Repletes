@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.0.0] - 2026-12-19
+
+### Miscellaneous Tasks
+
+- Pin github actions to commit shas
+- [**breaking**] Move to Bun 1.5, Biome, TypeScript 7.1 and Node 26 LTS
+- Force LF line endings so Biome passes on Windows
+
+### Styling
+
+- Restore tab indentation in package.json
+
 ## [2.0.0] - 2026-11-22
 
 ### Features

@@ -1,6 +1,6 @@
 {
 	"name": "repletes",
-	"version": "2.0.1",
+	"version": "3.0.0",
 	"description": "A cache policy engine for arbitrary async computations. You supply the key, the store and the windows; repletes decides whether to serve, refresh, replace or rethrow.",
 	"type": "module",
 	"main": "dist/index.js",
