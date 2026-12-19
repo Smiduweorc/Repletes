@@ -10,7 +10,7 @@ export function refusal(code: RepletesErrorCode): (error: unknown) => true {
 	return (error: unknown) => {
 		assert.ok(
 			error instanceof RepletesError,
-			`expected a RepletesError, received ${String(error)}`
+			`expected a RepletesError, received ${String(error)}`,
 		);
 		// Extending TypeError is part of the contract: code that catches the
 		// platform error still catches ours.

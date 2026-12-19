@@ -4,10 +4,7 @@ import { test } from "node:test";
 import { fromCacheControl } from "../src/index.js";
 import { WINDOWS } from "./clock.js";
 
-function value(
-	cacheControl: string | null,
-	status = 200
-): { headers: Headers; status: number } {
+function value(cacheControl: string | null, status = 200): { headers: Headers; status: number } {
 	const headers = new Headers();
 	if (cacheControl !== null) headers.set("cache-control", cacheControl);
 	return { headers, status };
@@ -22,7 +19,7 @@ test("a silent response falls back to the numbers you chose", () => {
 test("seconds become milliseconds", () => {
 	assert.deepEqual(
 		freshness(value("max-age=60, stale-while-revalidate=30, stale-if-error=120")),
-		{ freshFor: 60_000, staleWhileRevalidate: 30_000, staleIfError: 120_000 }
+		{ freshFor: 60_000, staleWhileRevalidate: 30_000, staleIfError: 120_000 },
 	);
 });
 
@@ -30,10 +27,7 @@ test("a shared cache prefers s-maxage, a private one ignores it", () => {
 	assert.equal(freshness(value("max-age=10, s-maxage=60"))?.freshFor, 60_000);
 
 	const privateCache = fromCacheControl({ fallback: WINDOWS, shared: false });
-	assert.equal(
-		privateCache(value("max-age=10, s-maxage=60"))?.freshFor,
-		10_000
-	);
+	assert.equal(privateCache(value("max-age=10, s-maxage=60"))?.freshFor, 10_000);
 });
 
 test("no-store declines the write", () => {
@@ -85,7 +79,7 @@ test("only the caller's storable statuses are written down", () => {
 test("junk directives fall through to the fallback rather than to zero", () => {
 	assert.equal(freshness(value("max-age=banana"))?.freshFor, WINDOWS.freshFor);
 	assert.equal(freshness(value("max-age=-5"))?.freshFor, WINDOWS.freshFor);
-	assert.equal(freshness(value("max-age=\"60\""))?.freshFor, 60_000);
+	assert.equal(freshness(value('max-age="60"'))?.freshFor, 60_000);
 	assert.equal(freshness(value("  MAX-AGE = 60 "))?.freshFor, 60_000);
 });
 
@@ -106,7 +100,7 @@ test("flattened header pairs read the same as a Headers object", () => {
 	const stored = {
 		status: 200,
 		headers: [
-			["etag", "\"v1\""],
+			["etag", '"v1"'],
 			["cache-control", "max-age=60"],
 		] as [string, string][],
 	};

@@ -17,17 +17,21 @@
 		"dist"
 	],
 	"engines": {
-		"node": ">=22"
+		"bun": ">=1.5.0",
+		"node": ">=26"
 	},
 	"scripts": {
 		"build": "tsc",
 		"typecheck": "tsc --noEmit && tsc --noEmit -p tests/tsconfig.json",
-		"lint": "eslint .",
-		"lint:fix": "eslint . --fix",
-		"test": "node --import tsx --test \"tests/**/*.test.ts\"",
+		"lint": "biome check .",
+		"lint:fix": "biome check --write .",
+		"test": "bun run test:bun && bun run test:node",
+		"test:bun": "bun test",
+		"test:node": "node --import tsx --test \"tests/**/*.test.ts\"",
 		"docs": "typedoc",
 		"changelog": "git-cliff -o CHANGELOG.md",
-		"prepare": "lefthook install"
+		"prepare": "lefthook install",
+		"format": "biome format --write ."
 	},
 	"keywords": [
 		"cache",
@@ -49,17 +53,17 @@
 		"url": "https://github.com/Smiduweorc/Repletes/issues"
 	},
 	"homepage": "https://github.com/Smiduweorc/Repletes#readme",
+	"packageManager": "bun@1.5.0",
 	"devDependencies": {
+		"@biomejs/biome": "^2.6.11",
 		"@commitlint/cli": "^21.2.2",
 		"@commitlint/config-conventional": "^21.2.2",
-		"@eslint/js": "^10.0.1",
-		"@types/node": "^26.4.0",
-		"eslint": "^10.9.1",
+		"@types/node": "^26.6.12",
 		"git-cliff": "^2.13.1",
 		"lefthook": "^2.1.12",
 		"tsx": "^4.23.13",
 		"typedoc": "^0.28.20",
-		"typescript": "^6.0.3",
-		"typescript-eslint": "^8.68.0"
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
+		"typescript7": "npm:typescript@^7.1.2"
 	}
 }

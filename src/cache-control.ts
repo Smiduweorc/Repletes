@@ -6,8 +6,7 @@ import { assertWindows } from "./windows.js";
  * store holds. Both have to work: a stored response is JSON, not a `Headers`.
  */
 export type HeadersLike =
-	| { get(name: string): string | null }
-	| readonly (readonly [string, string])[];
+	{ get(name: string): string | null } | readonly (readonly [string, string])[];
 
 /** The least a value has to look like for its `Cache-Control` to be read. */
 export interface HasCacheControl {
@@ -64,10 +63,7 @@ function parse(header: string | null): Map<string, string | true> {
 	return directives;
 }
 
-function seconds(
-	directives: Map<string, string | true>,
-	name: string
-): number | undefined {
+function seconds(directives: Map<string, string | true>, name: string): number | undefined {
 	const raw = directives.get(name);
 	if (typeof raw !== "string") return undefined;
 	const value = Number(raw);
@@ -85,7 +81,7 @@ function seconds(
  * storable.
  */
 export function fromCacheControl<T extends HasCacheControl>(
-	options: CacheControlOptions
+	options: CacheControlOptions,
 ): Freshness<T> {
 	const fallback = assertWindows(options.fallback);
 	const shared = options.shared ?? true;

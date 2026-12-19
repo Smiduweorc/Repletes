@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-
-import { MemoryStore } from "../src/index.js";
 import type { Entry } from "../src/index.js";
+import { MemoryStore } from "../src/index.js";
 import { clock } from "./clock.js";
 import { refusal } from "./refusal.js";
 
@@ -17,14 +16,8 @@ function entry(value: string, storedAt: number): Entry<string> {
 }
 
 test("maxEntries is required and has to be sane", () => {
-	assert.throws(
-		() => new MemoryStore({ maxEntries: 0 }),
-		refusal("invalid-capacity")
-	);
-	assert.throws(
-		() => new MemoryStore({ maxEntries: 1.5 }),
-		refusal("invalid-capacity")
-	);
+	assert.throws(() => new MemoryStore({ maxEntries: 0 }), refusal("invalid-capacity"));
+	assert.throws(() => new MemoryStore({ maxEntries: 1.5 }), refusal("invalid-capacity"));
 });
 
 test("capacity evicts the least recently used entry", async () => {

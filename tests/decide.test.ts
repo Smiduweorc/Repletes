@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-
-import { decide } from "../src/index.js";
 import type { Entry } from "../src/index.js";
+import { decide } from "../src/index.js";
 
 const entry: Entry<string> = {
 	value: "held",

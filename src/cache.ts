@@ -1,13 +1,6 @@
 import { decide } from "./decide.js";
 import { RepletesError } from "./errors.js";
-import type {
-	Action,
-	Entry,
-	Event,
-	Freshness,
-	Result,
-	Store,
-} from "./types.js";
+import type { Action, Entry, Event, Freshness, Result, Store } from "./types.js";
 import { assertWindows, retentionFor } from "./windows.js";
 
 export interface CacheOptions<T> {
@@ -50,7 +43,7 @@ function segment(name: string, value: string | number | undefined): string | und
 	if (text === "" || text.includes(":")) {
 		throw new RepletesError(
 			"invalid-namespace",
-			`${name} must be non-empty and contain no ":", received ${JSON.stringify(text)}`
+			`${name} must be non-empty and contain no ":", received ${JSON.stringify(text)}`,
 		);
 	}
 	return text;
@@ -120,35 +113,35 @@ export class Cache<T> {
 		const decision = decide(entry, this.#now());
 
 		switch (decision.state) {
-		case "fresh": {
-			this.#emit({ type: "hit", key: id, state: "fresh", age: decision.age });
-			return { value: decision.value, state: "fresh", age: decision.age };
-		}
-
-		case "stale": {
-			this.#emit({ type: "hit", key: id, state: "stale", age: decision.age });
-			this.#refresh(id, entry, action);
-			return { value: decision.value, state: "stale", age: decision.age };
-		}
-
-		case "retained": {
-			try {
-				return await this.#call(id, entry, action);
-			} catch {
-				this.#emit({ type: "served-stale", key: id, age: decision.age });
-				this.#emit({
-					type: "hit",
-					key: id,
-					state: "retained",
-					age: decision.age,
-				});
-				return { value: decision.value, state: "retained", age: decision.age };
+			case "fresh": {
+				this.#emit({ type: "hit", key: id, state: "fresh", age: decision.age });
+				return { value: decision.value, state: "fresh", age: decision.age };
 			}
-		}
 
-		case "miss": {
-			return await this.#call(id, entry, action);
-		}
+			case "stale": {
+				this.#emit({ type: "hit", key: id, state: "stale", age: decision.age });
+				this.#refresh(id, entry, action);
+				return { value: decision.value, state: "stale", age: decision.age };
+			}
+
+			case "retained": {
+				try {
+					return await this.#call(id, entry, action);
+				} catch {
+					this.#emit({ type: "served-stale", key: id, age: decision.age });
+					this.#emit({
+						type: "hit",
+						key: id,
+						state: "retained",
+						age: decision.age,
+					});
+					return { value: decision.value, state: "retained", age: decision.age };
+				}
+			}
+
+			case "miss": {
+				return await this.#call(id, entry, action);
+			}
 		}
 	}
 
@@ -194,7 +187,7 @@ export class Cache<T> {
 		if (deletePrefix === undefined) {
 			throw new RepletesError(
 				"clear-unsupported",
-				"clear() on a namespaced cache needs a store that implements deletePrefix()"
+				"clear() on a namespaced cache needs a store that implements deletePrefix()",
 			);
 		}
 		this.#invalidate(() => true);
@@ -217,10 +210,7 @@ export class Cache<T> {
 	async clearAll(): Promise<void> {
 		const clear = this.#store.clear;
 		if (clear === undefined) {
-			throw new RepletesError(
-				"clear-unsupported",
-				"this store does not implement clear()"
-			);
+			throw new RepletesError("clear-unsupported", "this store does not implement clear()");
 		}
 		this.#invalidate(() => true);
 		try {
@@ -244,17 +234,13 @@ export class Cache<T> {
 		if (typeof key !== "string" || key === "") {
 			throw new RepletesError(
 				"invalid-key",
-				`key must be a non-empty string, received ${String(key)}`
+				`key must be a non-empty string, received ${String(key)}`,
 			);
 		}
 		return this.#prefix + key;
 	}
 
-	async #call(
-		id: string,
-		previous: Entry<T> | undefined,
-		action: Action<T>
-	): Promise<Result<T>> {
+	async #call(id: string, previous: Entry<T> | undefined, action: Action<T>): Promise<Result<T>> {
 		const flight: Flight = { id, invalidated: false };
 		this.#flights.add(flight);
 		try {
@@ -354,7 +340,7 @@ export class Cache<T> {
 	#storeError(
 		key: string,
 		operation: Extract<Event, { type: "store-error" }>["operation"],
-		error: unknown
+		error: unknown,
 	): void {
 		this.#emit({ type: "store-error", key, namespace: this.#namespace, operation, error });
 	}

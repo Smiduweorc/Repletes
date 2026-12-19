@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import {
-	existsSync,
-	mkdirSync,
-	mkdtempSync,
-	readFileSync,
-	rmSync,
-	writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
@@ -21,21 +14,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
  * derived: a diff on this array is the thing a release has to explain.
  */
 const SURFACE: Record<string, readonly string[]> = {
-	repletes: [
-		"Cache",
-		"MemoryStore",
-		"RepletesError",
-		"decide",
-		"fixed",
-		"fromCacheControl",
-	],
+	repletes: ["Cache", "MemoryStore", "RepletesError", "decide", "fixed", "fromCacheControl"],
 };
 
 function npm(args: string[], cwd: string): string {
 	// npm sets npm_execpath when it runs us, which avoids the .cmd shim that
 	// execFileSync cannot spawn on Windows without a shell.
 	const cli = process.env.npm_execpath;
-	if (cli !== undefined && cli.endsWith(".js")) {
+	if (cli?.endsWith(".js")) {
 		return execFileSync(process.execPath, [cli, ...args], {
 			cwd,
 			encoding: "utf8",
@@ -59,18 +45,16 @@ const project = path.join(workspace, "consumer");
 mkdirSync(project);
 writeFileSync(
 	path.join(project, "package.json"),
-	`${JSON.stringify({ name: "repletes-consumer", private: true, version: "0.0.0", type: "module" }, null, 2)}\n`
+	`${JSON.stringify({ name: "repletes-consumer", private: true, version: "0.0.0", type: "module" }, null, 2)}\n`,
 );
 
 npm(["run", "build"], root);
 const tarball =
-	npm(["pack", "--pack-destination", workspace, "--silent"], root)
-		.trim()
-		.split("\n")
-		.at(-1) ?? "";
+	npm(["pack", "--pack-destination", workspace, "--silent"], root).trim().split("\n").at(-1) ??
+	"";
 npm(
 	["install", "--no-audit", "--no-fund", "--no-package-lock", path.join(workspace, tarball)],
-	project
+	project,
 );
 
 const installed = path.join(project, "node_modules", "repletes");
@@ -87,42 +71,29 @@ function inConsumer(source: string): { stdout: string; stderr: string } {
 			"--eval",
 			`${source}\nprocess.stdout.write("", () => { process.exit(0); });`,
 		],
-		{ cwd: project, encoding: "utf8", timeout: 60_000 }
+		{ cwd: project, encoding: "utf8", timeout: 60_000 },
 	);
-	assert.equal(
-		run.status,
-		0,
-		`the consumer script failed:\n${run.stdout}\n${run.stderr}`
-	);
+	assert.equal(run.status, 0, `the consumer script failed:\n${run.stdout}\n${run.stderr}`);
 	return { stdout: run.stdout, stderr: run.stderr };
 }
 
 test("the tarball carries every path the exports map points at, and no sources", () => {
-	const manifest = JSON.parse(
-		readFileSync(path.join(installed, "package.json"), "utf8")
-	) as { exports: Record<string, string | Record<string, string>> };
+	const manifest = JSON.parse(readFileSync(path.join(installed, "package.json"), "utf8")) as {
+		exports: Record<string, string | Record<string, string>>;
+	};
 
 	for (const [subpath, entry] of Object.entries(manifest.exports)) {
 		const targets = typeof entry === "string" ? [entry] : Object.values(entry);
 		for (const target of targets) {
 			assert.ok(
 				existsSync(path.join(installed, target)),
-				`exports["${subpath}"] points at ${target}, which the tarball does not carry`
+				`exports["${subpath}"] points at ${target}, which the tarball does not carry`,
 			);
 		}
 	}
 
-	for (const excluded of [
-		"src",
-		"tests",
-		"tsconfig.json",
-		"eslint.config.mjs",
-		".github",
-	]) {
-		assert.ok(
-			!existsSync(path.join(installed, excluded)),
-			`${excluded} was published`
-		);
+	for (const excluded of ["src", "tests", "tsconfig.json", "biome.jsonc", ".github"]) {
+		assert.ok(!existsSync(path.join(installed, excluded)), `${excluded} was published`);
 	}
 });
 
@@ -138,11 +109,8 @@ test("the built entry points export exactly the public surface", () => {
 	assert.deepEqual(
 		JSON.parse(stdout.trim().split("\n").at(-1) ?? "{}"),
 		Object.fromEntries(
-			Object.entries(SURFACE).map(([specifier, names]) => [
-				specifier,
-				[...names].sort(),
-			])
-		)
+			Object.entries(SURFACE).map(([specifier, names]) => [specifier, [...names].sort()]),
+		),
 	);
 });
 
@@ -162,11 +130,7 @@ test("importing the package prints nothing and holds nothing open", () => {
 		held: string[];
 	};
 
-	assert.deepEqual(
-		held,
-		before,
-		"importing repletes opened a handle or scheduled a timer"
-	);
+	assert.deepEqual(held, before, "importing repletes opened a handle or scheduled a timer");
 	assert.deepEqual(lines.slice(0, -1), [], "importing repletes wrote to stdout");
 	assert.equal(stderr, "", "importing repletes wrote to stderr");
 });
@@ -217,7 +181,7 @@ test("the published declarations typecheck from a consumer, with nothing widened
 				types: [],
 			},
 			include: ["consumer.ts"],
-		})
+		}),
 	);
 	writeFileSync(path.join(project, "consumer.ts"), CONSUMER);
 
@@ -225,11 +189,11 @@ test("the published declarations typecheck from a consumer, with nothing widened
 		execFileSync(
 			process.execPath,
 			[
-				path.join(root, "node_modules", "typescript", "bin", "tsc"),
+				path.join(root, "node_modules", "typescript7", "bin", "tsc"),
 				"--project",
 				path.join(project, "tsconfig.json"),
 			],
-			{ encoding: "utf8", timeout: 120_000 }
+			{ encoding: "utf8", timeout: 120_000 },
 		);
 	} catch (error) {
 		const report = (error as { stdout?: string }).stdout ?? String(error);

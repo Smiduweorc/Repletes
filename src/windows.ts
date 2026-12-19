@@ -10,7 +10,7 @@ export function assertWindows(windows: Windows): Windows {
 		if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
 			throw new RepletesError(
 				"invalid-windows",
-				`${name} must be a finite number of milliseconds >= 0, received ${String(value)}`
+				`${name} must be a finite number of milliseconds >= 0, received ${String(value)}`,
 			);
 		}
 	}
@@ -23,8 +23,5 @@ export function assertWindows(windows: Windows): Windows {
 
 /** How long the store is asked to keep an entry: past this it can never be read. */
 export function retentionFor(windows: Windows): number {
-	return (
-		windows.freshFor +
-		Math.max(windows.staleWhileRevalidate, windows.staleIfError)
-	);
+	return windows.freshFor + Math.max(windows.staleWhileRevalidate, windows.staleIfError);
 }

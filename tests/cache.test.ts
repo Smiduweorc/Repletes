@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-
-import { Cache, MemoryStore, fixed } from "../src/index.js";
 import type { Entry, Event, Store } from "../src/index.js";
-import { WINDOWS, clock } from "./clock.js";
+import { Cache, fixed, MemoryStore } from "../src/index.js";
+import { clock, WINDOWS } from "./clock.js";
 import { refusal } from "./refusal.js";
 
 function build(options?: {
@@ -29,7 +28,7 @@ function gate<V>(): {
 	promise: Promise<V>;
 	open: (value: V) => void;
 	fail: (error: unknown) => void;
-	} {
+} {
 	let open: (value: V) => void = () => {};
 	let fail: (error: unknown) => void = () => {};
 	const promise = new Promise<V>((resolve, reject) => {
@@ -114,7 +113,7 @@ test("concurrent stale reads produce exactly one refresh", async () => {
 
 	assert.deepEqual(
 		reads.map((read) => read.state),
-		["stale", "stale", "stale"]
+		["stale", "stale", "stale"],
 	);
 	await cache.settled();
 	assert.equal(calls(), 2, "one fill plus one refresh");
@@ -129,7 +128,7 @@ test("concurrent misses on one key each call the action", async () => {
 	assert.equal(calls(), 2, "no single-flight here; that is Firefly's");
 	assert.deepEqual(
 		reads.map((read) => read.state),
-		["miss", "miss"]
+		["miss", "miss"],
 	);
 });
 
@@ -142,7 +141,7 @@ test("an action that throws synchronously is rethrown, not cached, and retried n
 		cache.wrap("k", () => {
 			throw original;
 		}),
-		(error: unknown) => error === original
+		(error: unknown) => error === original,
 	);
 	assert.equal(events.filter((event) => event.type === "action-error").length, 1);
 	assert.equal(await cache.wrap("k", async () => "retried"), "retried");
@@ -183,7 +182,7 @@ test("a failed refresh leaves the previous entry readable", async () => {
 	assert.equal((await cache.read("k", async () => "unused")).value, "held");
 	assert.ok(
 		events.some((event) => event.type === "refresh" && event.ok === false),
-		"the failure is reported, not thrown"
+		"the failure is reported, not thrown",
 	);
 });
 
@@ -230,7 +229,7 @@ test("every action failure is reported exactly once, wherever it happened", asyn
 	await assert.rejects(cache.wrap("k", boom));
 	assert.deepEqual(types(), ["action-error"]);
 	assert.equal(failures()[0]?.background, false);
-	assert.equal((failures()[0]?.error as Error).message, "upstream down");
+	assert.equal((failures()[0]?.error as Error | undefined)?.message, "upstream down");
 
 	// Behind a stale read, marked as the refresh nobody awaited.
 	events.length = 0;
@@ -259,7 +258,7 @@ test("a successful read reports no error at all", async () => {
 
 	assert.deepEqual(
 		events.filter((event) => event.type === "action-error"),
-		[]
+		[],
 	);
 });
 
@@ -280,7 +279,7 @@ test("the original error survives stale-if-error untouched", async () => {
 		(error: unknown) => {
 			assert.equal(error, original, "same instance, not wrapped");
 			return true;
-		}
+		},
 	);
 });
 
@@ -290,7 +289,7 @@ test("a failure is never written down", async () => {
 	await assert.rejects(
 		cache.wrap("k", async () => {
 			throw new Error("no");
-		})
+		}),
 	);
 	assert.equal(await cache.peek("k"), undefined);
 });
@@ -415,9 +414,7 @@ test("an action in flight across clear() does not write its result back", async 
 
 	assert.equal((await before).value, "before", "its caller still gets an answer");
 	assert.equal((await cache.peek("k"))?.value, "after", "the late result did not overwrite");
-	assert.ok(
-		events.some((event) => event.type === "skip" && event.reason === "invalidated")
-	);
+	assert.ok(events.some((event) => event.type === "skip" && event.reason === "invalidated"));
 });
 
 test("an action in flight across forget() does not write its result back", async () => {
@@ -528,7 +525,10 @@ test("namespace and version prefix the key", async () => {
 
 test("an empty key is refused", async () => {
 	const { cache } = build();
-	await assert.rejects(cache.wrap("", async () => "x"), refusal("invalid-key"));
+	await assert.rejects(
+		cache.wrap("", async () => "x"),
+		refusal("invalid-key"),
+	);
 });
 
 test("a store failure is a miss on read and a no-op on write", async () => {
@@ -557,16 +557,13 @@ test("a store failure is a miss on read and a no-op on write", async () => {
 	const first = events.find((event) => event.type === "store-error");
 	assert.equal(first?.type === "store-error" && first.key, "users::k");
 	assert.equal(first?.type === "store-error" && first.namespace, "users");
-	assert.equal(
-		first?.type === "store-error" && (first.error as Error).message,
-		"redis down"
-	);
+	assert.equal(first?.type === "store-error" && (first.error as Error).message, "redis down");
 
 	assert.deepEqual(
 		events
 			.filter((event) => event.type === "store-error")
 			.map((event) => (event.type === "store-error" ? event.operation : "")),
-		["get", "set", "get", "delete"]
+		["get", "set", "get", "delete"],
 	);
 });
 
@@ -601,7 +598,7 @@ test("the action is handed whatever the store still holds", async () => {
 test("windows are validated, not defaulted", () => {
 	assert.throws(
 		() => fixed({ freshFor: -1, staleWhileRevalidate: 0, staleIfError: 0 }),
-		refusal("invalid-windows")
+		refusal("invalid-windows"),
 	);
 	assert.throws(
 		() =>
@@ -610,6 +607,6 @@ test("windows are validated, not defaulted", () => {
 				staleWhileRevalidate: 0,
 				staleIfError: 0,
 			}),
-		refusal("invalid-windows")
+		refusal("invalid-windows"),
 	);
 });
